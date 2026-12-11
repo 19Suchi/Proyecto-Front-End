@@ -17,6 +17,13 @@ export function coordenadasDesdeId(id) {
   const partes = String(id || '').split('_');
   if (partes.length !== 2) return null;
 
+// Evitar coordenadas vacías o con formato incorrecto.
+const formatoCoordenada = /^-?\d+(\.\d+)?$/;
+
+if (!partes.every(parte => formatoCoordenada.test(parte))) {
+  return null;
+}
+
   const latitud = Number(partes[0]);
   const longitud = Number(partes[1]);
 
