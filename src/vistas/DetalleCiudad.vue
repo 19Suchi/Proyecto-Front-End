@@ -24,8 +24,13 @@ const almacenFavoritos = useAlmacenFavoritos();
 const { ciudadActiva } = storeToRefs(almacenClima);
 const { cargarClimaCiudad } = usarClima();
 
-const nombreCiudad = computed(() => ciudadActiva.value?.nombre || props.nombre || 'Ciudad seleccionada');
-const paisCiudad = computed(() => ciudadActiva.value?.pais || props.pais || '');
+const nombreCiudad = computed(() =>
+  props.nombre || ciudadActiva.value?.nombre || 'Ciudad seleccionada'
+);
+
+const paisCiudad = computed(() =>
+  props.pais || ciudadActiva.value?.pais || ''
+);
 
 const esFavorita = computed(() => almacenFavoritos.esFavorita(ciudadActiva.value));
 
@@ -37,9 +42,13 @@ function alternarFavorito() {
 function cargarDetalle(id) {
   // Si la ciudad ya está guardada, se usan sus datos completos (región, país...).
   const ciudadGuardada = almacenFavoritos.buscarCiudadPorId(id);
-  if (ciudadGuardada) {
-    cargarClimaCiudad(ciudadGuardada);
-    return;
+ if (ciudadGuardada) {
+  cargarClimaCiudad({
+    ...ciudadGuardada,
+    nombre: props.nombre || ciudadGuardada.nombre,
+    pais: props.pais || ciudadGuardada.pais,
+  });
+  return;
   }
 
   // Si no, se recuperan las coordenadas desde el id.
@@ -58,7 +67,11 @@ function cargarDetalle(id) {
 }
 
 // Solo se vuelve a consultar cuando cambia el id de la ruta.
-watch(() => props.id, cargarDetalle, { immediate: true });
+watch(
+  () => [props.id, props.nombre, props.pais],
+  () => cargarDetalle(props.id),
+  { immediate: true }
+);
 </script>
 
 <template>
