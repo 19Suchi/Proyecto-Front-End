@@ -3,9 +3,9 @@
 // Responsable: Karen Maria Barrientos Valdez
 // Vista: detalle meteorológico de una ciudad mediante su ruta dinámica /city/:id.
 
-import { computed, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Star } from 'lucide-vue-next';
+import { Star, Share2, Check } from 'lucide-vue-next';
 
 import PanelClima from '../componentes/clima/PanelClima.vue';
 import { usarClima } from '../composables/usarClima';
@@ -36,6 +36,32 @@ const esFavorita = computed(() => almacenFavoritos.esFavorita(ciudadActiva.value
 
 function alternarFavorito() {
   almacenFavoritos.alternarFavorito(ciudadActiva.value);
+}
+
+const enlaceCopiado = ref(false);
+const errorCompartir = ref('');
+
+// Copiar el enlace de la ciudad actual.
+async function compartirCiudad() {
+  errorCompartir.value = '';
+
+  const enlace = new URL(window.location.href);
+
+  enlace.searchParams.set('nombre', nombreCiudad.value);
+  enlace.searchParams.set('pais', paisCiudad.value);
+
+  try {
+    await navigator.clipboard.writeText(enlace.toString());
+
+    enlaceCopiado.value = true;
+
+    setTimeout(() => {
+      enlaceCopiado.value = false;
+    }, 2000);
+
+  } catch {
+    errorCompartir.value = 'No se pudo copiar el enlace.';
+  }
 }
 
 // Consulta el clima de la ciudad indicada en la dirección.
@@ -95,6 +121,22 @@ watch(
       </button>
     </header>
 
+    <button
+  v-if="ciudadActiva"
+  type="button"
+  class="boton-compartir"
+  @click="compartirCiudad"
+>
+  <Check v-if="enlaceCopiado" :size="18" />
+  <Share2 v-else :size="18" />
+
+  {{ enlaceCopiado ? 'Enlace copiado' : 'Compartir ciudad' }}
+</button>
+
+<p v-if="errorCompartir" role="alert">
+  {{ errorCompartir }}
+</p>
+
     <PanelClima />
   </section>
 </template>
@@ -141,4 +183,22 @@ watch(
 .boton-favorito.activa {
   background: rgba(251, 191, 36, 0.12);
 }
+
+.boton-compartir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #35d5d0;
+  border-radius: 9px;
+  background: transparent;
+  color: #35d5d0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-compartir:hover {
+  background: rgba(53, 213, 208, 0.12);
+}
+
 </style>
