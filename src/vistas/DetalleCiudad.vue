@@ -1,11 +1,131 @@
-﻿<!--
-  Proyecto: STORMIX
-  Responsable: Karen Maria Barrientos Valdez
--->
 <script setup>
-// Pendiente de desarrollo.
+// Proyecto: STORMIX
+// Responsable: Karen Maria Barrientos Valdez
+// Vista: detalle meteorológico de una ciudad mediante su ruta dinámica /city/:id.
+
+import { computed, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { Star } from 'lucide-vue-next';
+
+import PanelClima from '../componentes/clima/PanelClima.vue';
+import { usarClima } from '../composables/usarClima';
+import { useAlmacenClima } from '../almacenes/almacenClima';
+import { useAlmacenFavoritos } from '../almacenes/almacenFavoritos';
+import { coordenadasDesdeId } from '../utilidades/idCiudad';
+
+const props = defineProps({
+  id: { type: String, required: true },
+  nombre: { type: String, default: '' },
+  pais: { type: String, default: '' },
+});
+
+const almacenClima = useAlmacenClima();
+const almacenFavoritos = useAlmacenFavoritos();
+const { ciudadActiva } = storeToRefs(almacenClima);
+const { cargarClimaCiudad } = usarClima();
+
+const nombreCiudad = computed(() => ciudadActiva.value?.nombre || props.nombre || 'Ciudad seleccionada');
+const paisCiudad = computed(() => ciudadActiva.value?.pais || props.pais || '');
+
+const esFavorita = computed(() => almacenFavoritos.esFavorita(ciudadActiva.value));
+
+function alternarFavorito() {
+  almacenFavoritos.alternarFavorito(ciudadActiva.value);
+}
+
+// Consulta el clima de la ciudad indicada en la dirección.
+function cargarDetalle(id) {
+  // Si la ciudad ya está guardada, se usan sus datos completos (región, país...).
+  const ciudadGuardada = almacenFavoritos.buscarCiudadPorId(id);
+  if (ciudadGuardada) {
+    cargarClimaCiudad(ciudadGuardada);
+    return;
+  }
+
+  // Si no, se recuperan las coordenadas desde el id.
+  const coordenadas = coordenadasDesdeId(id);
+  if (!coordenadas) {
+    almacenClima.iniciarCarga(null);
+    almacenClima.guardarError('La dirección no corresponde a una ciudad válida.');
+    return;
+  }
+
+  cargarClimaCiudad({
+    nombre: props.nombre || 'Ciudad seleccionada',
+    pais: props.pais,
+    ...coordenadas,
+  });
+}
+
+// Solo se vuelve a consultar cuando cambia el id de la ruta.
+watch(() => props.id, cargarDetalle, { immediate: true });
 </script>
 
 <template>
-  <div></div>
+  <section class="detalle-ciudad">
+    <header class="encabezado-detalle">
+      <div>
+        <h2>{{ nombreCiudad }}</h2>
+        <p>{{ paisCiudad || 'Consulta meteorológica por coordenadas' }}</p>
+      </div>
+
+      <button
+        v-if="ciudadActiva"
+        type="button"
+        class="boton-favorito"
+        :class="{ activa: esFavorita }"
+        :aria-pressed="esFavorita"
+        @click="alternarFavorito"
+      >
+        <Star :size="18" :fill="esFavorita ? 'currentColor' : 'none'" />
+        {{ esFavorita ? 'En favoritos' : 'Agregar a favoritos' }}
+      </button>
+    </header>
+
+    <PanelClima />
+  </section>
 </template>
+
+<style scoped>
+.detalle-ciudad {
+  width: 100%;
+  color: #edf7ff;
+}
+
+.encabezado-detalle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.encabezado-detalle h2 {
+  font-size: 28px;
+}
+
+.encabezado-detalle p {
+  margin-top: 7px;
+  color: #91a5bf;
+  font-size: 14px;
+}
+
+.boton-favorito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: 9px;
+  background: transparent;
+  color: #fbbf24;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-favorito:hover,
+.boton-favorito.activa {
+  background: rgba(251, 191, 36, 0.12);
+}
+</style>

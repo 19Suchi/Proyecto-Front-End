@@ -11,7 +11,7 @@ defineProps({
   },
   descripcion: {
     type: String,
-    default: 'Busca o selecciona una ciudad para ver el pronostico.',
+    default: 'Busca o selecciona una ciudad para ver el pronóstico.',
   },
 });
 </script>

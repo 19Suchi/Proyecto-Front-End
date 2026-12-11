@@ -9,7 +9,7 @@ import { useId } from 'vue';
 defineProps({
   mensaje: {
     type: String,
-    default: 'Cargando informacion del clima...',
+    default: 'Cargando información del clima...',
   },
 });
 

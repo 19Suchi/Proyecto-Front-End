@@ -1,106 +1,9 @@
-﻿<!--
+<!--
   Proyecto: STORMIX
   Responsable: Miguel Angel Cota Gonzalez
-  Hola equipo, aqui les dejo el resumen de como agregar y usar el convertidor de unidades
-  (temperatura en °C / °F y viento en km/h / mph) y el verificador/detector de errores
-  en STORMIX para que todos trabajemos igual.
-
-  ============================================================================
-  1. COMO AGREGAR Y USAR EL CONVERTIDOR (TEMPERATURA °C/°F Y VIENTO km/h/mph)
-  ============================================================================
-
-  Paso 1: Importen useAlmacenConfiguracion desde almacenes/almacenConfiguracion.js
-  y saquen unidadTemperatura y unidadViento de forma reactiva con storeToRefs.
-
-    import { storeToRefs } from 'pinia';
-    import { useAlmacenConfiguracion } from '../almacenes/almacenConfiguracion';
-
-    const almacenConfig = useAlmacenConfiguracion();
-    const { unidadTemperatura, unidadViento } = storeToRefs(almacenConfig);
-
-  Paso 2: Pongan botones o selectores en la pagina principal (o donde necesiten)
-  que llamen a cambiarUnidadTemperatura() y cambiarUnidadViento() para alternar
-  entre 'celsius'/'fahrenheit' y 'kmh'/'mph' (eso ya se guarda solo en localStorage).
-
-    <button type="button" @click="almacenConfig.cambiarUnidadTemperatura()">
-      Temp: {{ unidadTemperatura === 'celsius' ? '°C' : '°F' }}
-    </button>
-
-    <button type="button" @click="almacenConfig.cambiarUnidadViento()">
-      Viento: {{ unidadViento === 'kmh' ? 'km/h' : 'mph' }}
-    </button>
-
-  Paso 3: Para mostrar temperaturas o velocidades de viento en sus vistas, tarjetas
-  o pronosticos, usen mostrarTemperatura / convertirTemperatura y mostrarViento /
-  convertirViento en vez de escribir °C, °F, km/h o mph a mano.
-
-      Ejemplo temperatura: si el dato llego en celsius, se convierte y formatea segun la unidad activa
-    const textoTemp = almacenConfig.mostrarTemperatura(tempDato, 'celsius');
-
-      Ejemplo temperatura con unidad de origen dinamica
-    const textoTemp2 = almacenConfig.mostrarTemperatura(
-      clima.temperatura,
-      clima.unidadTemperatura || 'celsius'
-    );
-
-      Ejemplo viento: si el dato llego en kmh, se convierte y formatea segun la unidad activa
-    const textoViento = almacenConfig.mostrarViento(vientoDato, 'kmh');
-
-      Ejemplo viento con unidad de origen dinamica
-    const textoViento2 = almacenConfig.mostrarViento(
-      clima.velocidadViento,
-      clima.unidadViento || 'kmh'
-    );
-
-  Que hay que cuidar para no romper nada en el proyecto:
-  - Eviten doble conversion: pasen siempre la unidad real en la que viene el valor
-    (no digan 'celsius' si el dato ya vino en 'fahrenheit', ni 'kmh' si ya vino en 'mph').
-  - Todos los modulos (clima actual, pronostico por horas/dias, detalles, favoritos)
-    deben leer del mismo store para que no quede una parte en °C/km/h y otra en °F/mph.
-  - Tengan en cuenta que formatearTemperatura y formatearViento redondean con Math.round(),
-    asi que al cambiar de unidad puede variar por +-1 unidad respecto a decimales.
-
-  ============================================================================
-  2. COMO AGREGAR Y USAR EL VERIFICADOR / DETECTOR DE ERRORES
-  ============================================================================
-
-  Paso 1: En sus servicios o funciones que piden datos (fetch / API), validen si
-  faltan datos, revisen que la respuesta sea correcta y lancen un Error con un
-  mensaje claro si algo falla.
-
-    if (!respuesta.ok) {
-      throw new Error('No se pudo cargar la informacion.');
-    }
-
-  Paso 2: En su composable o vista, envuelvan la llamada en try / catch, limpien
-  el error antes de iniciar una carga y guarden el mensaje si cae en catch.
-  Si usan el flujo de clima general, pueden apoyarse en usarClima() / almacenClima
-  (iniciarCarga, guardarClima, guardarError, limpiarEstado y reintentarCarga).
-
-    const errorLocal = ref(null);
-
-    async function cargarModulo() {
-      errorLocal.value = null;
-      try {
-          Aqui va su consulta de datos
-      } catch (err) {
-        errorLocal.value = err?.message || 'Ocurrio un problema al cargar los datos.';
-      }
-    }
-
-  Paso 3: Importen EstadoError.vue en su vista y muestrenlo cuando haya error,
-  pasandole :mensaje, :mostrar-reintentar y escuchando @reintentar.
-
-    import EstadoError from '../componentes/comunes/EstadoError.vue';
-
-    <EstadoError
-      v-if="errorLocal"
-      :mensaje="errorLocal"
-      :mostrar-reintentar="true"
-      @reintentar="cargarModulo"
-    />
-
-  Cualquier duda de como conectarlo en su vista me avisan
+  Muestra un mensaje de error con botón "Reintentar".
+  Uso: <EstadoError :mensaje="error" @reintentar="miFuncion" />
+  (La guía de unidades y errores para el equipo está en el README.)
 -->
 
 
@@ -110,7 +13,7 @@
 defineProps({
   mensaje: {
     type: String,
-    default: 'Ocurrio un problema al cargar los datos.',
+    default: 'Ocurrió un problema al cargar los datos.',
   },
   mostrarReintentar: {
     type: Boolean,

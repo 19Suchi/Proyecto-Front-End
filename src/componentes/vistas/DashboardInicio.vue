@@ -1,133 +1,132 @@
-
 <script setup>
-import { ref } from 'vue'
+// Proyecto: STORMIX
+// Panel de pronóstico meteorológico de la ciudad activa.
 
-const pronosticoHoras = ref([
-  { hora: 'Ahora', icono: '🌤️', temperatura: 24 },
-  { hora: '14:00', icono: '☀️', temperatura: 26 },
-  { hora: '15:00', icono: '☀️', temperatura: 27 },
-  { hora: '16:00', icono: '🌤️', temperatura: 25 },
-  { hora: '17:00', icono: '⛅', temperatura: 23 },
-  { hora: '18:00', icono: '🌙', temperatura: 21 }
-])
+import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { CloudRain, Sun, CalendarDays, Clock3, Wind, Droplets, Thermometer } from 'lucide-vue-next'
 
-const pronosticoDias = ref([
-  { dia: 'Martes', icono: '☀️', condicion: 'Despejado', max: 27, min: 17 },
-  { dia: 'Miércoles', icono: '🌤️', condicion: 'Parcialmente nublado', max: 25, min: 16 },
-  { dia: 'Jueves', icono: '🌧️', condicion: 'Lluvia ligera', max: 22, min: 15 },
-  { dia: 'Viernes', icono: '⛅', condicion: 'Nublado', max: 23, min: 16 },
-  { dia: 'Sábado', icono: '☀️', condicion: 'Despejado', max: 28, min: 18 }
-])
+import { useAlmacenClima } from '../../almacenes/almacenClima'
+import { useAlmacenConfiguracion } from '../../almacenes/almacenConfiguracion'
+import ClimaActual from '../clima/ClimaActual.vue'
+import PronosticoHoras from '../pronostico/PronosticoHoras.vue'
+import PronosticoCincoDias from '../pronostico/PronosticoCincoDias.vue'
+import GraficaTemperatura from '../graficas/GraficaTemperatura.vue'
+import GraficaLluvia from '../graficas/GraficaLluvia.vue'
+
+const almacenClima = useAlmacenClima()
+const almacenConfiguracion = useAlmacenConfiguracion()
+
+const { climaActual, ciudadActiva, pronosticoHoras, pronosticoDias } = storeToRefs(almacenClima)
+
+const nombreCiudad = computed(() => ciudadActiva.value?.nombre || 'tu ciudad')
+
+// Probabilidad de lluvia de la hora actual.
+const lluviaActual = computed(() => {
+  const hora = pronosticoHoras.value.find(h => h.esActual) || pronosticoHoras.value[0]
+  return hora ? `${hora.probabilidadLluvia}%` : '--'
+})
+
+const vientoActual = computed(() =>
+  climaActual.value ? almacenConfiguracion.mostrarViento(climaActual.value.velocidadViento) : '--'
+)
+
+// Máxima y mínima de hoy.
+const extremosHoy = computed(() => {
+  const hoy = pronosticoDias.value[0]
+  if (!hoy) return '--'
+  return `${almacenConfiguracion.mostrarTemperatura(hoy.temperaturaMaxima)} / ${almacenConfiguracion.mostrarTemperatura(hoy.temperaturaMinima)}`
+})
 </script>
 
 <template>
   <div class="dashboard">
 
-    <div class="aviso-demo">
-      <span>●</span>
-      Datos de demostración
-    </div>
+    <!-- Encabezado del pronóstico -->
+    <section class="encabezado-pronostico">
+      <span class="etiqueta">INFORMACIÓN METEOROLÓGICA</span>
+      <h2>Pronóstico del clima</h2>
+      <p>Condiciones actuales, las horas de hoy y los próximos días en {{ nombreCiudad }}.</p>
+    </section>
 
     <!-- Clima actual -->
-    <section class="clima-principal">
-      <div class="informacion-clima">
-        <span class="etiqueta">CLIMA ACTUAL</span>
+    <ClimaActual />
 
-        <h2>Tijuana, México</h2>
-        <p class="fecha">Consulta meteorológica</p>
-
-        <div class="temperatura">
-          <span>24°</span>
-          <span class="icono-clima">🌤️</span>
+    <!-- Indicadores -->
+    <section class="indicadores">
+      <article class="tarjeta-indicador">
+        <div class="icono-indicador humedad"><Droplets :size="22" /></div>
+        <div>
+          <span>Probabilidad de lluvia ahora</span>
+          <strong>{{ lluviaActual }}</strong>
         </div>
+      </article>
 
-        <p class="condicion">Parcialmente nublado</p>
-        <p class="max-min">Máx. 27° <span>·</span> Mín. 17°</p>
-      </div>
-
-      <div class="resumen-clima">
-        <div class="dato-clima">
-          <span class="icono-dato">🌡️</span>
-          <div>
-            <span class="nombre-dato">Sensación térmica</span>
-            <strong>26 °C</strong>
-          </div>
+      <article class="tarjeta-indicador">
+        <div class="icono-indicador viento"><Wind :size="22" /></div>
+        <div>
+          <span>Velocidad del viento</span>
+          <strong>{{ vientoActual }}</strong>
         </div>
+      </article>
 
-        <div class="dato-clima">
-          <span class="icono-dato">💧</span>
-          <div>
-            <span class="nombre-dato">Humedad</span>
-            <strong>65%</strong>
-          </div>
+      <article class="tarjeta-indicador">
+        <div class="icono-indicador ubicacion"><Thermometer :size="22" /></div>
+        <div>
+          <span>Máxima / mínima de hoy</span>
+          <strong>{{ extremosHoy }}</strong>
         </div>
-
-        <div class="dato-clima">
-          <span class="icono-dato">💨</span>
-          <div>
-            <span class="nombre-dato">Viento</span>
-            <strong>12 km/h</strong>
-          </div>
-        </div>
-
-        <div class="dato-clima">
-          <span class="icono-dato">🌧️</span>
-          <div>
-            <span class="nombre-dato">Prob. de lluvia</span>
-            <strong>10%</strong>
-          </div>
-        </div>
-      </div>
+      </article>
     </section>
 
-    <!-- Pronóstico por horas -->
-    <section class="seccion-pronostico">
-      <div class="titulo-seccion">
+    <!-- Pronóstico por horas del día actual -->
+    <section class="panel">
+      <div class="encabezado-panel">
         <div>
-          <span class="etiqueta">PRÓXIMAS HORAS</span>
+          <span class="etiqueta">HOY, HORA POR HORA</span>
           <h2>Pronóstico por horas</h2>
         </div>
+        <Clock3 :size="23" />
       </div>
-
-      <div class="tarjetas-horas">
-        <article
-          v-for="item in pronosticoHoras"
-          :key="item.hora"
-          class="tarjeta-hora"
-        >
-          <span class="hora">{{ item.hora }}</span>
-          <span class="icono-hora">{{ item.icono }}</span>
-          <strong>{{ item.temperatura }}°</strong>
-        </article>
-      </div>
+      <PronosticoHoras :horas="pronosticoHoras" />
     </section>
 
-    <!-- Pronóstico semanal -->
-    <section class="seccion-pronostico">
-      <div class="titulo-seccion">
+    <!-- Pronóstico de cinco días -->
+    <section class="panel">
+      <div class="encabezado-panel">
         <div>
-          <span class="etiqueta">PRÓXIMOS DÍAS</span>
-          <h2>Pronóstico semanal</h2>
+          <span class="etiqueta">PLANEA TU SEMANA</span>
+          <h2>Pronóstico de 5 días</h2>
         </div>
+        <CalendarDays :size="23" />
       </div>
-
-      <div class="lista-dias">
-        <article
-          v-for="dia in pronosticoDias"
-          :key="dia.dia"
-          class="tarjeta-dia"
-        >
-          <strong class="nombre-dia">{{ dia.dia }}</strong>
-          <span class="icono-dia">{{ dia.icono }}</span>
-          <span class="condicion-dia">{{ dia.condicion }}</span>
-          <div class="temperaturas-dia">
-            <strong>{{ dia.max }}°</strong>
-            <span>{{ dia.min }}°</span>
-          </div>
-        </article>
-      </div>
+      <PronosticoCincoDias :dias="pronosticoDias" />
     </section>
 
+    <!-- Gráficas -->
+    <section class="contenedor-graficas">
+      <article class="panel panel-grafica">
+        <div class="encabezado-panel">
+          <div>
+            <span class="etiqueta">EVOLUCIÓN DEL CLIMA</span>
+            <h2>Temperatura por hora</h2>
+          </div>
+          <Sun :size="23" />
+        </div>
+        <GraficaTemperatura :horas="pronosticoHoras" />
+      </article>
+
+      <article class="panel panel-grafica">
+        <div class="encabezado-panel">
+          <div>
+            <span class="etiqueta">PRECIPITACIÓN</span>
+            <h2>Probabilidad de lluvia</h2>
+          </div>
+          <CloudRain :size="23" />
+        </div>
+        <GraficaLluvia :horas="pronosticoHoras" />
+      </article>
+    </section>
   </div>
 </template>
 
@@ -135,230 +134,138 @@ const pronosticoDias = ref([
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: 24px;
+  width: 100%;
+  color: #edf7ff;
 }
 
-.aviso-demo {
-  align-self: flex-end;
-  color: #91a5bf;
-  font-size: 11px;
-}
-
-.aviso-demo span {
-  color: #e6b85c;
-  margin-right: 5px;
-}
-
-.clima-principal {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 30px;
-  padding: 32px;
-  border-radius: 18px;
-  background: linear-gradient(125deg, #173b57, #12243a 65%, #102033);
+.encabezado-pronostico {
+  padding: 24px;
+  border-radius: 15px;
+  background: linear-gradient(115deg, #142e49, #102238);
   border: 1px solid rgba(39, 201, 223, 0.15);
 }
 
-.etiqueta {
-  display: block;
-  color: #27c9df;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  margin-bottom: 12px;
-}
-
-.informacion-clima h2 {
+.encabezado-pronostico h2 {
+  margin-top: 9px;
   font-size: 23px;
-  color: #fff;
 }
 
-.fecha,
-.max-min {
-  color: #91a5bf;
-  font-size: 12px;
+.encabezado-pronostico p {
   margin-top: 8px;
+  color: #91a5bf;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.temperatura {
+.etiqueta {
+  color: #29c9d7;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.panel {
+  padding: 22px;
+  background: #102238;
+  border: 1px solid rgba(120, 160, 190, 0.12);
+  border-radius: 15px;
+}
+
+.encabezado-panel {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 18px;
-  margin-top: 15px;
+  margin-bottom: 22px;
+  color: #29c9d7;
 }
 
-.temperatura > span:first-child {
-  color: #fff;
-  font-size: 76px;
-  font-weight: 600;
-  line-height: 1;
+.encabezado-panel h2 {
+  color: #edf7ff;
+  font-size: 17px;
+  margin-top: 7px;
 }
 
-.icono-clima {
-  font-size: 48px;
-}
-
-.condicion {
-  color: #d8e8f5;
-  font-size: 15px;
-  margin-top: 12px;
-}
-
-.max-min span {
-  color: #27c9df;
-  padding: 0 5px;
-}
-
-.resumen-clima {
+.indicadores {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  align-content: center;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
-.dato-clima {
+.tarjeta-indicador {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 17px 12px;
-  background: rgba(5, 17, 32, 0.3);
-  border: 1px solid rgba(255,255,255,.05);
+  gap: 14px;
+  padding: 19px;
+  background: #102238;
+  border: 1px solid rgba(120, 160, 190, 0.12);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.icono-indicador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 45px;
+  height: 45px;
   border-radius: 12px;
 }
 
-.icono-dato {
-  font-size: 23px;
+.humedad {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
 }
 
-.nombre-dato {
+.viento {
+  color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.12);
+}
+
+.ubicacion {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.tarjeta-indicador span,
+.tarjeta-indicador strong {
   display: block;
+}
+
+.tarjeta-indicador span {
   color: #91a5bf;
-  font-size: 10px;
+  font-size: 11px;
   margin-bottom: 6px;
 }
 
-.dato-clima strong {
-  color: #fff;
-  font-size: 14px;
-}
-
-.titulo-seccion h2 {
+.tarjeta-indicador strong {
   color: #edf7ff;
-  font-size: 19px;
+  font-size: 17px;
 }
 
-.tarjetas-horas {
+.contenedor-graficas {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-  margin-top: 17px;
-}
-
-.tarjeta-hora {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  padding: 19px 8px;
-  background: #12243a;
-  border: 1px solid rgba(255,255,255,.05);
-  border-radius: 12px;
-}
-
-.hora {
-  color: #91a5bf;
-  font-size: 11px;
-}
-
-.icono-hora {
-  font-size: 25px;
-}
-
-.tarjeta-hora strong {
-  color: #fff;
-  font-size: 18px;
-}
-
-.lista-dias {
-  margin-top: 17px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tarjeta-dia {
-  display: grid;
-  grid-template-columns: 1fr 50px 1.5fr 100px;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  background: #12243a;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,.04);
-}
-
-.nombre-dia {
-  color: #edf7ff;
-  font-size: 13px;
-}
-
-.icono-dia {
-  font-size: 22px;
-}
-
-.condicion-dia {
-  color: #91a5bf;
-  font-size: 12px;
-}
-
-.temperaturas-dia {
-  display: flex;
-  justify-content: flex-end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: 18px;
-  font-size: 13px;
 }
 
-.temperaturas-dia strong {
-  color: #fff;
-}
-
-.temperaturas-dia span {
-  color: #91a5bf;
+.panel-grafica {
+  min-width: 0;
 }
 
 @media (max-width: 1000px) {
-  .clima-principal {
+  .indicadores {
     grid-template-columns: 1fr;
-  }
-
-  .tarjetas-horas {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 
-@media (max-width: 600px) {
-  .clima-principal {
-    padding: 22px;
+@media (max-width: 650px) {
+  .contenedor-graficas {
+    grid-template-columns: 1fr;
   }
 
-  .resumen-clima {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .tarjetas-horas {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .tarjeta-dia {
-    grid-template-columns: 1fr 35px 80px;
-  }
-
-  .condicion-dia {
-    display: none;
-  }
-
-  .temperaturas-dia {
-    gap: 10px;
+  .panel {
+    padding: 16px;
   }
 }
 </style>

@@ -1,98 +1,59 @@
-﻿// Proyecto: STORMIX
+// Proyecto: STORMIX
 // Responsable: Miguel Angel Cota Gonzalez
-import { ref } from 'vue';
-import { storeToRefs } from 'pinia';
-import { useAlmacenClima } from '../almacenes/almacenClima';
-import { useAlmacenConfiguracion } from '../almacenes/almacenConfiguracion';
-import {
-  buscarCiudadesPorNombre,
-  obtenerClimaPorCoordenadas,
-} from '../servicios/servicioClima';
+// Composable para consultar el clima de una ciudad.
 
-// Composable para que las vistas carguen el clima de forma facil y manejen los estados
+import { storeToRefs } from 'pinia';
+
+import { useAlmacenClima } from '../almacenes/almacenClima';
+import { useAlmacenFavoritos } from '../almacenes/almacenFavoritos';
+import { obtenerClimaPorCoordenadas } from '../servicios/servicioClima';
+import { crearIdCiudad } from '../utilidades/idCiudad';
+
+// Contador compartido: si el usuario cambia de ciudad rápido,
+// una respuesta vieja no sobrescribe a la nueva.
+let ultimaConsulta = 0;
+
 export function usarClima() {
   const almacenClima = useAlmacenClima();
-  const almacenConfig = useAlmacenConfiguracion();
+  const almacenFavoritos = useAlmacenFavoritos();
 
   const { climaActual, ciudadActiva, cargando, error, sinResultados } =
     storeToRefs(almacenClima);
-  const { unidadTemperatura, unidadViento } = storeToRefs(almacenConfig);
 
-  // Guarda la ultima peticion por si el usuario presiona reintentar
-  const ultimaConsulta = ref(null);
-
-  // Carga el clima a partir de un objeto ciudad con { nombre, pais, latitud, longitud }
+  // Consulta el clima utilizando las coordenadas de una ciudad.
   async function cargarClimaCiudad(ciudad) {
     if (!ciudad || ciudad.latitud === undefined || ciudad.longitud === undefined) {
       almacenClima.limpiarEstado();
       return;
     }
 
-    ultimaConsulta.value = { tipo: 'ciudad', valor: ciudad };
-    almacenClima.iniciarCarga();
+    const consulta = ++ultimaConsulta;
+    const ciudadConId = { ...ciudad, id: crearIdCiudad(ciudad) };
+
+    almacenClima.iniciarCarga(ciudadConId);
 
     try {
       const datosClima = await obtenerClimaPorCoordenadas(
-        ciudad.latitud,
-        ciudad.longitud,
-        {
-          unidadTemperatura: unidadTemperatura.value,
-          unidadViento: unidadViento.value,
-        }
+        ciudadConId.latitud,
+        ciudadConId.longitud
       );
 
-      almacenClima.guardarClima(datosClima, ciudad);
+      if (consulta !== ultimaConsulta) return;
+
+      almacenClima.guardarClima(datosClima);
+
+      // Registra la ciudad únicamente cuando la consulta tuvo éxito.
+      almacenFavoritos.registrarCiudad(ciudadConId);
     } catch (err) {
+      if (consulta !== ultimaConsulta) return;
+
       almacenClima.guardarError(err?.message || 'Error al cargar el clima.');
     }
   }
 
-  // Busca la primera coincidencia por nombre de ciudad y carga su clima
-  async function buscarYCargrarCiudad(nombreCiudad) {
-    const texto = nombreCiudad?.trim();
-    if (!texto) {
-      almacenClima.limpiarEstado();
-      return;
-    }
-
-    ultimaConsulta.value = { tipo: 'nombre', valor: texto };
-    almacenClima.iniciarCarga();
-
-    try {
-      const resultados = await buscarCiudadesPorNombre(texto);
-
-      if (!resultados.length) {
-        almacenClima.guardarClima(null, null);
-        return;
-      }
-
-      const primera = resultados[0];
-      const ciudadFormateada = {
-        nombre: primera.name,
-        pais: primera.country || '',
-        latitud: primera.latitude,
-        longitud: primera.longitude,
-      };
-
-      await cargarClimaCiudad(ciudadFormateada);
-    } catch (err) {
-      almacenClima.guardarError(err?.message || 'Error al buscar la ciudad.');
-    }
-  }
-
-  // Vuelve a pedir el clima de la ciudad activa o de la ultima busqueda (util para el boton de reintentar)
-  async function reintentarCarga() {
-    if (ultimaConsulta.value?.tipo === 'nombre') {
-      await buscarYCargrarCiudad(ultimaConsulta.value.valor);
-      return;
-    }
-    if (ultimaConsulta.value?.tipo === 'ciudad') {
-      await cargarClimaCiudad(ultimaConsulta.value.valor);
-      return;
-    }
-    if (ciudadActiva.value) {
-      await cargarClimaCiudad(ciudadActiva.value);
-    }
+  // Repite la consulta de la ciudad activa (botón "Reintentar").
+  function reintentarCarga() {
+    return cargarClimaCiudad(ciudadActiva.value);
   }
 
   return {
@@ -102,7 +63,6 @@ export function usarClima() {
     error,
     sinResultados,
     cargarClimaCiudad,
-    buscarYCargrarCiudad,
     reintentarCarga,
     limpiarEstado: almacenClima.limpiarEstado,
   };

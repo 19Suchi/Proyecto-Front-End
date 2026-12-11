@@ -1,34 +1,41 @@
-﻿// Proyecto: STORMIX
+// Proyecto: STORMIX
 // Responsable: Miguel Angel Cota Gonzalez
+// Ampliación: almacenamiento de pronósticos
+
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
-// Store global para guardar el clima actual y los estados de cargando, error y vacio
+// Store global para guardar el clima de la ciudad activa y sus estados.
 export const useAlmacenClima = defineStore('clima', () => {
-  // Datos normalizados del clima actual
+  // Datos del clima actual (siempre en °C y km/h).
   const climaActual = ref(null);
-  // Ciudad activa (nombre, pais, latitud, longitud)
+
+  // Ciudad activa (nombre, pais, latitud, longitud, id).
+  // Se guarda al iniciar la carga para poder reintentar si falla.
   const ciudadActiva = ref(null);
-  // Verdadero mientras se pide informacion a la API
+
+  // Estados de la consulta.
   const cargando = ref(false);
-  // Texto de error si algo falla; null si no hay error
   const error = ref(null);
 
-  // Verdadero cuando no esta cargando, no hay error y no hay datos de clima
+  // Pronósticos derivados de climaActual (no se guardan dos veces).
+  const pronosticoHoras = computed(() => climaActual.value?.pronosticoHoras || []);
+  const pronosticoDias = computed(() => climaActual.value?.pronosticoDias || []);
+
+  // La API respondió bien, pero no trajo datos.
   const sinResultados = computed(() => {
-    return !cargando.value && !error.value && !climaActual.value;
+    return !cargando.value && !error.value && !!ciudadActiva.value && !climaActual.value;
   });
 
-  function iniciarCarga() {
+  function iniciarCarga(ciudad) {
+    ciudadActiva.value = ciudad;
+    climaActual.value = null;
     cargando.value = true;
     error.value = null;
   }
 
-  function guardarClima(datosClima, ciudad = null) {
+  function guardarClima(datosClima) {
     climaActual.value = datosClima;
-    if (ciudad !== undefined) {
-      ciudadActiva.value = ciudad;
-    }
     cargando.value = false;
     error.value = null;
   }
@@ -48,6 +55,8 @@ export const useAlmacenClima = defineStore('clima', () => {
   return {
     climaActual,
     ciudadActiva,
+    pronosticoHoras,
+    pronosticoDias,
     cargando,
     error,
     sinResultados,

@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   Proyecto: STORMIX
   Responsable: Miguel Angel Cota Gonzalez
 -->
@@ -32,7 +32,6 @@ const almacenConfig = useAlmacenConfiguracion();
 
 const { climaActual, ciudadActiva, cargando, error, sinResultados } =
   storeToRefs(almacenClima);
-const { unidadTemperatura, unidadViento } = storeToRefs(almacenConfig);
 
 // Si me pasan datos por props los uso; si no, agarro los del store de Pinia
 const datosMostrar = computed(() => props.clima || climaActual.value);
@@ -44,46 +43,22 @@ const infoClima = computed(() => {
   return obtenerInfoClima(actual?.codigoClima, Boolean(actual?.esNoche));
 });
 
-// Convierto y formateo la temperatura y sensacion termica segun la unidad que este activa
+// Los datos llegan en °C; mostrarTemperatura los convierte a la unidad activa
 const temperaturaTexto = computed(() => {
   const actual = datosMostrar.value;
   if (!actual) return '--';
-  return almacenConfig.mostrarTemperatura(
-    actual.temperatura,
-    actual.unidadTemperatura || 'celsius'
-  );
+  return almacenConfig.mostrarTemperatura(actual.temperatura);
 });
 
 const sensacionTexto = computed(() => {
   const actual = datosMostrar.value;
   if (!actual) return '--';
-  return almacenConfig.mostrarTemperatura(
-    actual.sensacionTermica,
-    actual.unidadTemperatura || 'celsius'
-  );
+  return almacenConfig.mostrarTemperatura(actual.sensacionTermica);
 });
 </script>
 
 <template>
   <section class="clima-actual">
-    <!-- Botones para cambiar entre °C/°F y km/h/mph en toda la aplicacion -->
-    <div class="barra-unidades">
-      <button
-        type="button"
-        class="chip-unidad"
-        @click="almacenConfig.cambiarUnidadTemperatura()"
-      >
-        Temp: <strong>{{ unidadTemperatura === 'celsius' ? '°C' : '°F' }}</strong>
-      </button>
-      <button
-        type="button"
-        class="chip-unidad"
-        @click="almacenConfig.cambiarUnidadViento()"
-      >
-        Viento: <strong>{{ unidadViento === 'kmh' ? 'km/h' : 'mph' }}</strong>
-      </button>
-    </div>
-
     <!-- Estados de cargando, error y vacio -->
     <EstadoCarga v-if="cargando && !datosMostrar" />
     <EstadoError
@@ -114,7 +89,7 @@ const sensacionTexto = computed(() => {
         <div class="info-principal">
           <p class="temp-principal">{{ temperaturaTexto }}</p>
           <p class="descripcion">{{ infoClima.descripcion }}</p>
-          <p class="sensacion">Sensacion termica: {{ sensacionTexto }}</p>
+          <p class="sensacion">Sensación térmica: {{ sensacionTexto }}</p>
         </div>
       </div>
 
@@ -122,7 +97,6 @@ const sensacionTexto = computed(() => {
       <DetallesClima
         :humedad="datosMostrar.humedad"
         :velocidad-viento="datosMostrar.velocidadViento"
-        :unidad-viento-origen="datosMostrar.unidadViento || 'kmh'"
       />
     </div>
   </section>
@@ -141,33 +115,6 @@ const sensacionTexto = computed(() => {
   padding: clamp(0.9rem, 3.5cqi, 1.5rem);
   box-shadow: 0 14px 30px -10px rgba(37, 99, 235, 0.25);
   color: #f8fafc;
-}
-
-.barra-unidades {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: clamp(0.85rem, 3cqi, 1.25rem);
-  flex-wrap: wrap;
-}
-
-.chip-unidad {
-  padding: 0.42rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid rgba(129, 140, 248, 0.35);
-  background-color: rgba(15, 23, 42, 0.65);
-  color: #e2e8f0;
-  font-size: clamp(0.75rem, 2.4cqi, 0.85rem);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.chip-unidad:hover {
-  border-color: #38bdf8;
-  background: linear-gradient(135deg, rgba(124, 58, 237, 0.25), rgba(37, 99, 235, 0.35));
-}
-
-.chip-unidad strong {
-  color: #38bdf8;
 }
 
 .tarjeta-clima {
