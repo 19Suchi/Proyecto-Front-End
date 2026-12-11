@@ -74,6 +74,17 @@ watch(
 function actualizarTodas() {
   favoritas.value.forEach(cargarClima)
 }
+
+// Solicitar confirmación antes de eliminar una ciudad.
+function confirmarEliminacion(ciudad) {
+  const confirmado = window.confirm(
+    `¿Deseas eliminar ${ciudad.nombre} de tus favoritos?`
+  )
+
+  if (confirmado) {
+    almacen.eliminarFavorito(ciudad.id)
+  }
+}
 </script>
 
 <template>
@@ -136,7 +147,7 @@ function actualizarTodas() {
         :ciudad="ciudad"
         :clima="climas[ciudad.id]"
         @consultar="abrirCiudad"
-        @eliminar="almacen.eliminarFavorito"
+        @eliminar="confirmarEliminacion(ciudad)"
         @reintentar="cargarClima(ciudad)"
       />
 
