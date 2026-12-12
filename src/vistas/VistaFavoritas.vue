@@ -11,6 +11,8 @@ import { useAlmacenFavoritos } from '../almacenes/almacenFavoritos'
 import { obtenerClimaPorCoordenadas } from '../servicios/servicioClima'
 import { usarNavegacion } from '../composables/usarNavegacion'
 import TarjetaCiudad from '../componentes/ciudades/TarjetaCiudad.vue'
+import FiltrosFavoritas from '../componentes/ciudades/FiltrosFavoritas.vue'
+import { usarFiltrosFavoritas } from '../composables/usarFiltrosFavoritas'
 
 const almacen = useAlmacenFavoritos()
 const { favoritas } = storeToRefs(almacen)
@@ -20,6 +22,15 @@ const { abrirCiudad } = usarNavegacion()
 // Los datos se guardan en °C y km/h, así que cambiar de unidad NO
 // vuelve a consultar la API: cada tarjeta convierte al mostrar.
 const climas = ref({})
+const {
+  busqueda,
+  paisSeleccionado,
+  orden,
+  paises,
+  ciudadesFiltradas,
+  totalVisibles,
+  limpiarFiltros
+} = usarFiltrosFavoritas(favoritas, climas)
 
 const idsFavoritas = computed(() => favoritas.value.map(ciudad => ciudad.id))
 const algunaCargando = computed(() =>
@@ -63,6 +74,17 @@ watch(
 function actualizarTodas() {
   favoritas.value.forEach(cargarClima)
 }
+
+// Solicitar confirmación antes de eliminar una ciudad.
+function confirmarEliminacion(ciudad) {
+  const confirmado = window.confirm(
+    `¿Deseas eliminar ${ciudad.nombre} de tus favoritos?`
+  )
+
+  if (confirmado) {
+    almacen.eliminarFavorito(ciudad.id)
+  }
+}
 </script>
 
 <template>
@@ -88,6 +110,16 @@ function actualizarTodas() {
         Actualizar
       </button>
     </header>
+    <FiltrosFavoritas
+  v-if="favoritas.length > 0"
+  v-model:busqueda="busqueda"
+  v-model:paisSeleccionado="paisSeleccionado"
+  v-model:orden="orden"
+  :paises="paises"
+  :total="favoritas.length"
+  :visibles="totalVisibles"
+  @limpiar="limpiarFiltros"
+/>
 
     <!-- Estado cuando no hay ciudades guardadas. -->
     <div v-if="favoritas.length === 0" class="estado-vacio">
@@ -100,16 +132,22 @@ function actualizarTodas() {
       </p>
     </div>
 
+    <!-- Estado cuando los filtros no encuentran coincidencias. -->
+    <div v-else-if="ciudadesFiltradas.length === 0" class="estado-vacio">
+    <h3>No se encontraron ciudades</h3>
+    <p>Intenta cambiar los filtros de búsqueda.</p>
+    </div>
+
     <!-- Lista de ciudades favoritas con su clima. -->
     <div v-else class="lista-favoritas">
 
       <TarjetaCiudad
-        v-for="ciudad in favoritas"
+        v-for="ciudad in ciudadesFiltradas"
         :key="ciudad.id"
         :ciudad="ciudad"
         :clima="climas[ciudad.id]"
         @consultar="abrirCiudad"
-        @eliminar="almacen.eliminarFavorito"
+        @eliminar="confirmarEliminacion(ciudad)"
         @reintentar="cargarClima(ciudad)"
       />
 
