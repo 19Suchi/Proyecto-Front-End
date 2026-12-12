@@ -83,7 +83,7 @@ const extremosHoy = computed(() => {
     <section class="panel">
       <div class="encabezado-panel">
         <div>
-          <span class="etiqueta">HOY, HORA POR HORA</span>
+          <span class="etiqueta"> CLIMA DE HOY</span>
           <h2>Pronóstico por horas</h2>
         </div>
         <Clock3 :size="23" />
@@ -95,7 +95,7 @@ const extremosHoy = computed(() => {
     <section class="panel">
       <div class="encabezado-panel">
         <div>
-          <span class="etiqueta">PLANEA TU SEMANA</span>
+          <span class="etiqueta">PRÓXIMOS DÍAS</span>
           <h2>Pronóstico de 5 días</h2>
         </div>
         <CalendarDays :size="23" />
